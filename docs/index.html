@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bot Recordatorio de Agua · GitHub Actions + Telegram</title>
+  <meta name="description" content="Template de bot de Telegram que recuerda tomar agua cada hora usando GitHub Actions y Cloudflare Workers. Costo $0." />
+  <meta property="og:title" content="Bot Recordatorio de Agua" />
+  <meta property="og:description" content="GitHub Actions envía, Telegram entrega, Cloudflare Workers responde los botones. Costo $0/mes." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --fondo: #0e1621;
+      --fondo-alt: #17212b;
+      --tarjeta: #182533;
+      --borde: #243b53;
+      --azul: #2aabee;
+      --verde: #2ecc71;
+      --rojo: #e74c3c;
+      --amarillo: #f39c12;
+      --texto: #eaf2f8;
+      --texto-suave: #8fa7bd;
+      --radio: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 0%, #16283d 0%, var(--fondo) 55%);
+      color: var(--texto);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .contenedor {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+
+    header h1 {
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      margin: 0 0 12px;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 1.08rem;
+      max-width: 62ch;
+    }
+
+    .insignias {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .insignia {
+      border: 1px solid var(--borde);
+      background: rgba(23, 33, 43, 0.7);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      color: var(--texto-suave);
+    }
+
+    .insignia strong { color: var(--texto); font-weight: 600; }
+
+    section { margin-top: 56px; }
+
+    h2 {
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--texto-suave);
+      margin: 0 0 20px;
+      font-weight: 600;
+    }
+
+    .grilla-metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .metrica {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: var(--radio);
+      padding: 22px;
+    }
+
+    .metrica .valor {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--azul);
+      line-height: 1.1;
+    }
+
+    .metrica .etiqueta {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: var(--texto-suave);
+    }
+
+    .flujo {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .paso {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: var(--radio);
+      padding: 22px;
+    }
+
+    .paso .numero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(42, 171, 238, 0.15);
+      color: var(--azul);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .paso h3 { margin: 0 0 6px; font-size: 1rem; }
+    .paso p { margin: 0; font-size: 0.92rem; color: var(--texto-suave); }
+    .paso code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      color: #b8d9f2;
+    }
+
+    .panel {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: var(--radio);
+      overflow: hidden;
+    }
+
+    .panel-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--borde);
+      font-size: 0.9rem;
+      color: var(--texto-suave);
+    }
+
+    .punto {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--texto-suave);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .punto.vivo { background: var(--verde); }
+    .punto.error { background: var(--rojo); }
+    .punto.cargando { background: var(--amarillo); }
+
+    ul.corridas { list-style: none; margin: 0; padding: 0; }
+
+    ul.corridas li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 20px;
+      border-bottom: 1px solid rgba(36, 59, 83, 0.5);
+      font-size: 0.9rem;
+    }
+
+    ul.corridas li:last-child { border-bottom: 0; }
+    ul.corridas .nombre { flex: 1; min-width: 0; }
+    ul.corridas .nombre a {
+      color: var(--texto);
+      text-decoration: none;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    ul.corridas .nombre a:hover { color: var(--azul); }
+    ul.corridas .fecha { color: var(--texto-suave); font-size: 0.82rem; white-space: nowrap; }
+
+    .estado {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .estado.ok { background: rgba(46, 204, 113, 0.15); color: var(--verde); }
+    .estado.falla { background: rgba(231, 76, 60, 0.15); color: var(--rojo); }
+    .estado.corre { background: rgba(243, 156, 18, 0.15); color: var(--amarillo); }
+
+    .aviso {
+      padding: 18px 20px;
+      color: var(--texto-suave);
+      font-size: 0.9rem;
+    }
+
+    .acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+    .boton {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .boton:hover { transform: translateY(-1px); }
+    .boton.primario { background: var(--azul); color: #06131f; }
+    .boton.secundario {
+      background: transparent;
+      color: var(--texto);
+      border: 1px solid var(--borde);
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      justify-content: space-between;
+    }
+
+    footer a { color: var(--texto-suave); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boton { transition: none; }
+      .boton:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <header>
+      <h1>💧 Bot Recordatorio de Agua</h1>
+      <p>
+        Un recordatorio por Telegram cada hora, sin servidor propio: GitHub Actions
+        hace de scheduler y un Cloudflare Worker responde los botones. Costo real:
+        cero.
+      </p>
+      <div class="insignias">
+        <span class="insignia">⏱️ <strong>1 hora</strong> de frecuencia</span>
+        <span class="insignia">💸 <strong>$0</strong> /mes</span>
+        <span class="insignia">🖥️ <strong>0</strong> servidores</span>
+        <span class="insignia">🧪 <strong>CI</strong> en cada push</span>
+      </div>
+      <div class="acciones">
+        <a class="boton primario" href="https://github.com/mati-d-s/bot-recordatorio-template/generate">
+          Use this template
+        </a>
+        <a class="boton secundario" href="https://github.com/mati-d-s/bot-recordatorio-template">
+          Ver el repositorio
+        </a>
+      </div>
+    </header>
+
+    <section aria-labelledby="titulo-metricas">
+      <h2 id="titulo-metricas">Métricas del proyecto</h2>
+      <div class="grilla-metricas">
+        <div class="metrica">
+          <div class="valor">223</div>
+          <span class="etiqueta">mensajes únicos que rotan sin repetirse</span>
+        </div>
+        <div class="metrica">
+          <div class="valor">16</div>
+          <span class="etiqueta">envíos por día (08:00 a 23:00 ART)</span>
+        </div>
+        <div class="metrica">
+          <div class="valor">0 %</div>
+          <span class="etiqueta">costo mensual sobre free tier</span>
+        </div>
+        <div class="metrica">
+          <div class="valor" id="tasa-exito">—</div>
+          <span class="etiqueta">corridas verdes recientes</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="titulo-flujo">
+      <h2 id="titulo-flujo">Cómo funciona</h2>
+      <div class="flujo">
+        <article class="paso">
+          <span class="numero">1</span>
+          <h3>GitHub Actions dispara</h3>
+          <p>Un <code>cron</code> corre cada hora en punto y ejecuta el script con los secretos del repo.</p>
+        </article>
+        <article class="paso">
+          <span class="numero">2</span>
+          <h3>Telegram entrega</h3>
+          <p>Un <code>POST</code> a la Bot API manda un mensaje distinto y un botón «💧 Ya tomé agua».</p>
+        </article>
+        <article class="paso">
+          <span class="numero">3</span>
+          <h3>El Worker responde</h3>
+          <p>El clic llega por webhook a un Cloudflare Worker, que confirma con un «¡Bien ahí! 💧».</p>
+        </article>
+        <article class="paso">
+          <span class="numero">4</span>
+          <h3>Si algo falla, avisa</h3>
+          <p>Reintentos con backoff para <code>429</code> y <code>5xx</code>; y un mensaje de alerta si el envío se cae.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="titulo-corridas">
+      <h2 id="titulo-corridas">Actividad del repositorio</h2>
+      <div class="panel">
+        <div class="panel-cabecera">
+          <span><span class="punto cargando" id="punto-estado"></span><span id="texto-estado">Consultando GitHub Actions…</span></span>
+          <span id="hora-consulta"></span>
+        </div>
+        <div id="contenido-corridas">
+          <p class="aviso">Cargando las últimas corridas…</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Hecho con GitHub Actions, Telegram Bot API y Cloudflare Workers.</span>
+      <span><a href="https://github.com/mati-d-s/bot-recordatorio-template/blob/main/LICENSE">MIT</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const REPO = "mati-d-s/bot-recordatorio-template";
+      const API = `https://api.github.com/repos/${REPO}/actions/runs?per_page=8`;
+
+      const contenido = document.getElementById("contenido-corridas");
+      const punto = document.getElementById("punto-estado");
+      const textoEstado = document.getElementById("texto-estado");
+      const tasa = document.getElementById("tasa-exito");
+      const horaConsulta = document.getElementById("hora-consulta");
+
+      const ETIQUETAS = {
+        success: ["ok", "verde"],
+        failure: ["falla", "falló"],
+        cancelled: ["falla", "cancelada"],
+        skipped: ["", "salteada"],
+        in_progress: ["corre", "corriendo"],
+        queued: ["corre", "en cola"]
+      };
+
+      const hace = (iso) => {
+        const minutos = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+        if (minutos < 1) return "recién";
+        if (minutos < 60) return `hace ${minutos} min`;
+        const horas = Math.round(minutos / 60);
+        if (horas < 24) return `hace ${horas} h`;
+        const dias = Math.round(horas / 24);
+        return `hace ${dias} d`;
+      };
+
+      const escapar = (texto) => {
+        const div = document.createElement("div");
+        div.textContent = texto;
+        return div.innerHTML;
+      };
+
+      const fallar = (mensaje) => {
+        punto.className = "punto error";
+        textoEstado.textContent = "No se pudo consultar la API";
+        tasa.textContent = "—";
+        contenido.innerHTML = `<p class="aviso">${escapar(mensaje)} ` +
+          `<a href="https://github.com/${REPO}/actions" style="color:#2aabee">Verlo en GitHub</a>.</p>`;
+      };
+
+      fetch(API, { headers: { Accept: "application/vnd.github+json" } })
+        .then((respuesta) => {
+          if (!respuesta.ok) throw new Error(`GitHub respondió ${respuesta.status}`);
+          return respuesta.json();
+        })
+        .then((datos) => {
+          const corridas = (datos.workflow_runs || []).slice(0, 8);
+          if (!corridas.length) {
+            fallar("Todavía no hay corridas registradas.");
+            return;
+          }
+
+          punto.className = "punto vivo";
+          textoEstado.textContent = `${corridas.length} corridas recientes`;
+          horaConsulta.textContent = `actualizado ${hace(new Date().toISOString())}`;
+
+          const cerradas = corridas.filter((c) => c.status === "completed");
+          const verdes = cerradas.filter((c) => c.conclusion === "success").length;
+          tasa.textContent = cerradas.length
+            ? `${Math.round((verdes / cerradas.length) * 100)} %`
+            : "—";
+
+          contenido.innerHTML =
+            '<ul class="corridas">' +
+            corridas
+              .map((c) => {
+                const [clase, etiqueta] =
+                  ETIQUETAS[c.status === "completed" ? c.conclusion : c.status] ||
+                  ["", c.conclusion || c.status];
+                const titulo = `${c.name} · #${c.run_number}`;
+                return (
+                  "<li>" +
+                  `<span class="estado ${clase}">${escapar(etiqueta)}</span>` +
+                  `<span class="nombre"><a href="${escapar(c.html_url)}" target="_blank" rel="noopener">${escapar(titulo)}</a></span>` +
+                  `<span class="fecha">${escapar(hace(c.created_at))}</span>` +
+                  "</li>"
+                );
+              })
+              .join("") +
+            "</ul>";
+        })
+        .catch((error) => fallar(error.message || "Error de red."));
+    })();
+  </script>
+</body>
+</html>

@@ -10,6 +10,12 @@ servidor propio y con costo $0 en free tiers.
 > propios secretos. Viene **sin `schedule`** para no enviar mensajes por
 > accidente.
 
+## Demo
+
+![Demo: llega el recordatorio por Telegram, se toca «Ya tomé agua» y el bot confirma](assets/demo.gif)
+
+La demo es ilustrativa y se genera con `python tools/generate_linkedin_assets.py`.
+
 ## Qué incluye
 
 - 223 mensajes distintos en `mensajes.json`, sin repetir hasta agotar la lista.
@@ -90,6 +96,16 @@ registro del webhook están en [`webhook/README.md`](webhook/README.md).
 │   └── workflows/
 │       ├── cron.yml
 │       └── ci.yml
+├── assets/
+│   └── demo.gif
+├── docs/
+│   └── index.html
+├── linkedin/
+│   ├── carrusel.pdf
+│   ├── post.md
+│   └── slides/
+├── tools/
+│   └── generate_linkedin_assets.py
 ├── .env.example
 ├── mensajes.json
 ├── notificacion.py
@@ -143,6 +159,22 @@ En Windows (PowerShell):
 $env:BOT_TOKEN = "tu_token"
 $env:CHAT_ID = "tu_chat_id"
 python notificacion.py
+```
+
+## Kit de LinkedIn
+
+Material para presentar el proyecto como *case study*:
+
+- `linkedin/carrusel.pdf` — carrusel de 7 slides (1080×1080).
+- `assets/demo.gif` — demo de 5 s con el mensaje y el botón.
+- `docs/index.html` — dashboard estático con las métricas y la actividad del repo.
+- `linkedin/post.md` — guion del carrusel, texto del post y checklist.
+
+Se regeneran con:
+
+```bash
+pip install pillow
+python tools/generate_linkedin_assets.py
 ```
 
 ## Licencia
